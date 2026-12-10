@@ -111,8 +111,21 @@ function harness(nonce: string) {
   };
   (window as any).XMLHttpRequest = FakeXHR;
 
+  // Track page-registered submit listeners. A submit *event* that the page's
+  // own handler intercepts and blocks (e.g. validation) was never submitted;
+  // only native submissions the page did not take over count as the fallback.
+  var pageSubmitTargets = new Set<any>();
+  var origAddEventListener = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (this: any, type: string, listener: any, options: any) {
+    if (type === "submit" && listener) pageSubmitTargets.add(this);
+    return origAddEventListener.call(this, type, listener, options);
+  } as any;
+
   // --- record form submits, prevent navigation (capture phase) ---
-  document.addEventListener(
+  // Registered via the original method so the harness itself is not
+  // counted as a page submit handler.
+  origAddEventListener.call(
+    document,
     "submit",
     function (e: any) {
       e.preventDefault();
@@ -123,7 +136,16 @@ function harness(nonce: string) {
           entries[k] = String(v).slice(0, 200);
         });
       } catch (err) {}
-      formSubmits.push({ action: e.target.action || "", entries: entries });
+      var pageHandled =
+        pageSubmitTargets.has(e.target) ||
+        pageSubmitTargets.has(document) ||
+        pageSubmitTargets.has(window) ||
+        !!(e.target as any).onsubmit;
+      formSubmits.push({
+        action: e.target.action || "",
+        entries: entries,
+        pageHandled: pageHandled,
+      });
     },
     true
   );
@@ -176,7 +198,10 @@ function harness(nonce: string) {
   function submissions() {
     if (requests.length > 0)
       return { count: requests.length, via: "network calls (fetch/XHR stub)", requests: requests.slice(0, 6), formSubmits: formSubmits.slice(0, 3) };
-    return { count: formSubmits.length, via: "form submits (no network calls recorded)", requests: [], formSubmits: formSubmits.slice(0, 3) };
+    var nativeSubmits = formSubmits.filter(function (f: any) {
+      return !f.pageHandled;
+    });
+    return { count: nativeSubmits.length, via: "native form submits the page did not intercept (no network calls recorded)", requests: [], formSubmits: formSubmits.slice(0, 3) };
   }
   function findTextNode(el: any): any {
     var nodes = el.childNodes;
@@ -221,7 +246,10 @@ function harness(nonce: string) {
           !truncated &&
           ((after.overflowX > before.overflowX + 1 && after.overflowX > 0) ||
             (after.overflowY > before.overflowY + 1 && after.overflowY > 0));
-        var newlyClipped = (after.clippedX && !before.clippedX) || (after.clippedY && !before.clippedY);
+        // Ellipsis truncation is intentional clipping by design, not a failure.
+        var newlyClipped =
+          !truncated &&
+          ((after.clippedX && !before.clippedX) || (after.clippedY && !before.clippedY));
         var pageNew = afterPage - beforePage > 1;
         var reproduced = newlyEscapes || newlyClipped || pageNew;
         var lines = [

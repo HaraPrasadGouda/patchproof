@@ -242,6 +242,24 @@ export async function generatePatch(
   return { patchedHtml: patched, modelUsed };
 }
 
+const ONESHOT_PROMPT = `You are reviewing one small self-contained HTML UI. List every bug you SUSPECT exists in it, especially around: very long text overflowing layout, buttons that can be submitted more than once, and invalid values (negative, zero, empty, whitespace, huge) reaching submission without validation.
+Reply with JSON only: {"suspected":[{"kind":"<short kind>","selector":"<css selector or null>","explanation":"<one line>"}]}.
+This is a one-shot code review with no execution or measurement. Do not claim anything is proven.
+
+HTML:
+`;
+
+export async function generateOneshot(html: string): Promise<{
+  raw: string;
+  modelUsed: string;
+}> {
+  const { text, modelUsed } = await generateWithFallback({
+    contents: ONESHOT_PROMPT + "\n```html\n" + html + "\n```",
+    config: { responseMimeType: "application/json", temperature: 0.2 },
+  });
+  return { raw: text, modelUsed };
+}
+
 // --- basic in-memory rate limit (per server instance) ---
 const hits = new Map<string, number[]>();
 export function rateLimited(key: string, max = 10, windowMs = 60000): boolean {

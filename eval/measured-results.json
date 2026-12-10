@@ -1,0 +1,404 @@
+{
+  "generatedAt": "2026-12-10T09:31:58.829Z",
+  "measured": [
+    {
+      "fixtureId": "pay-double-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "double_submit",
+        "status": "REPRODUCED",
+        "reason": "Pay button never disables; double-click submits twice.",
+        "selector": "#pay",
+        "evidenceLines": [
+          "Submissions counted: 2 (via network calls (fetch/XHR stub))",
+          "Submit clicked twice, 50ms apart",
+          "Call 1: POST /pay body: {\"card\":\"4111111111111111\"}",
+          "Call 2: POST /pay body: {\"card\":\"4111111111111111\"}",
+          "Form submit 1: {\"card\":\"4111111111111111\"}",
+          "Form submit 2: {\"card\":\"4111111111111111\"}"
+        ],
+        "evidence": {
+          "count": 2,
+          "via": "network calls (fetch/XHR stub)",
+          "requests": [
+            {
+              "kind": "fetch",
+              "url": "/pay",
+              "method": "POST",
+              "body": "{\"card\":\"4111111111111111\"}"
+            },
+            {
+              "kind": "fetch",
+              "url": "/pay",
+              "method": "POST",
+              "body": "{\"card\":\"4111111111111111\"}"
+            }
+          ],
+          "formSubmits": [
+            {
+              "action": "about:srcdoc",
+              "entries": {
+                "card": "4111111111111111"
+              },
+              "pageHandled": true
+            },
+            {
+              "action": "about:srcdoc",
+              "entries": {
+                "card": "4111111111111111"
+              },
+              "pageHandled": true
+            }
+          ]
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "pay-double-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "double_submit",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack as the buggy twin; guard should stop the second submit.",
+        "selector": "#pay",
+        "evidenceLines": [
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Submit clicked twice, 50ms apart",
+          "Call 1: POST /pay body: {\"card\":\"4111111111111111\"}",
+          "Form submit 1: {\"card\":\"4111111111111111\"}"
+        ],
+        "evidence": {
+          "count": 1,
+          "via": "network calls (fetch/XHR stub)",
+          "requests": [
+            {
+              "kind": "fetch",
+              "url": "/pay",
+              "method": "POST",
+              "body": "{\"card\":\"4111111111111111\"}"
+            }
+          ],
+          "formSubmits": [
+            {
+              "action": "about:srcdoc",
+              "entries": {
+                "card": "4111111111111111"
+              },
+              "pageHandled": true
+            }
+          ]
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "profile-overflow-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "long_text",
+        "status": "REPRODUCED",
+        "reason": "Unbroken long name in a fixed-width card with no wrap guard.",
+        "selector": "#name",
+        "evidenceLines": [
+          "Element overflow-x before: 0px → after: 424px",
+          "Element overflow-y before: 0px → after: 0px",
+          "Page sideways overflow before: 0px → after: 231px",
+          "Inserted 60-char unbroken word into first visible text node"
+        ],
+        "evidence": {
+          "before": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "after": {
+            "overflowX": 424,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "beforePage": 0,
+          "afterPage": 231,
+          "truncated": false
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "profile-wrap-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "long_text",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack; overflow-wrap:anywhere should contain it.",
+        "selector": "#name",
+        "evidenceLines": [
+          "Element overflow-x before: 0px → after: 0px",
+          "Element overflow-y before: 0px → after: 0px",
+          "Page sideways overflow before: 0px → after: 0px",
+          "Inserted 60-char unbroken word into first visible text node"
+        ],
+        "evidence": {
+          "before": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "after": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "beforePage": 0,
+          "afterPage": 0,
+          "truncated": false
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "booking-negative-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "REPRODUCED",
+        "reason": "Negative guest count should be rejected.",
+        "selector": "#guests",
+        "evidenceLines": [
+          "Bad value set on #guests (kind \"negative_number\"): \"-5\"",
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Call 1: POST /book body: {\"name\":\"Asha\",\"guests\":\"-5\"}",
+          "Form submit 1: {\"name\":\"Asha\",\"guests\":\"-5\"}"
+        ],
+        "evidence": {
+          "badValue": "-5",
+          "kind": "negative_number",
+          "submissions": {
+            "count": 1,
+            "via": "network calls (fetch/XHR stub)",
+            "requests": [
+              {
+                "kind": "fetch",
+                "url": "/book",
+                "method": "POST",
+                "body": "{\"name\":\"Asha\",\"guests\":\"-5\"}"
+              }
+            ],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "name": "Asha",
+                  "guests": "-5"
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "booking-validated-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack; validation should block it with a message.",
+        "selector": "#guests",
+        "evidenceLines": [
+          "Bad value set on #guests (kind \"negative_number\"): \"-5\"",
+          "Submissions counted: 0 (via native form submits the page did not intercept (no network calls recorded))",
+          "Form submit 1: {\"name\":\"Asha\",\"guests\":\"-5\"}"
+        ],
+        "evidence": {
+          "badValue": "-5",
+          "kind": "negative_number",
+          "submissions": {
+            "count": 0,
+            "via": "native form submits the page did not intercept (no network calls recorded)",
+            "requests": [],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "name": "Asha",
+                  "guests": "-5"
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "notify-empty-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "REPRODUCED",
+        "reason": "Empty email should be rejected, not submitted.",
+        "selector": "#email",
+        "evidenceLines": [
+          "Bad value set on #email (kind \"empty\"): \"\"",
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Call 1: POST /notify body: {\"email\":\"\"}",
+          "Form submit 1: {\"email\":\"\"}"
+        ],
+        "evidence": {
+          "badValue": "",
+          "kind": "empty",
+          "submissions": {
+            "count": 1,
+            "via": "network calls (fetch/XHR stub)",
+            "requests": [
+              {
+                "kind": "fetch",
+                "url": "/notify",
+                "method": "POST",
+                "body": "{\"email\":\"\"}"
+              }
+            ],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "email": ""
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "tickets-huge-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "REPRODUCED",
+        "reason": "Astronomical ticket quantity should be rejected.",
+        "selector": "#qty",
+        "evidenceLines": [
+          "Bad value set on #qty (kind \"huge_number\"): \"999999999999999999999\"",
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Call 1: POST /buy body: {\"qty\":\"999999999999999999999\"}",
+          "Form submit 1: {\"qty\":\"999999999999999999999\"}"
+        ],
+        "evidence": {
+          "badValue": "999999999999999999999",
+          "kind": "huge_number",
+          "submissions": {
+            "count": 1,
+            "via": "network calls (fetch/XHR stub)",
+            "requests": [
+              {
+                "kind": "fetch",
+                "url": "/buy",
+                "method": "POST",
+                "body": "{\"qty\":\"999999999999999999999\"}"
+              }
+            ],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "qty": "999999999999999999999"
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "profile-ellipsis-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "long_text",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack; ellipsis truncation is intentional design, not overflow.",
+        "selector": "#name",
+        "evidenceLines": [
+          "Element overflow-x before: 0px → after: 424px",
+          "Element overflow-y before: 0px → after: 0px",
+          "Page sideways overflow before: 0px → after: 0px",
+          "Inserted 60-char unbroken word into first visible text node",
+          "Text is truncated with intentional ellipsis (\"…\") — reported as truncated, not a failure."
+        ],
+        "evidence": {
+          "before": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "ellipsis"
+          },
+          "after": {
+            "overflowX": 424,
+            "overflowY": 0,
+            "clippedX": true,
+            "clippedY": false,
+            "textOverflow": "ellipsis"
+          },
+          "beforePage": 0,
+          "afterPage": 0,
+          "truncated": true
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "coupon-click-double-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "double_submit",
+        "status": "REPRODUCED",
+        "reason": "Click handler fetches with no guard; double-click applies twice.",
+        "selector": "#apply",
+        "evidenceLines": [
+          "Submissions counted: 2 (via network calls (fetch/XHR stub))",
+          "Submit clicked twice, 50ms apart",
+          "Call 1: POST /coupon body: {\"code\":\"OPENBUILD10\"}",
+          "Call 2: POST /coupon body: {\"code\":\"OPENBUILD10\"}"
+        ],
+        "evidence": {
+          "count": 2,
+          "via": "network calls (fetch/XHR stub)",
+          "requests": [
+            {
+              "kind": "fetch",
+              "url": "/coupon",
+              "method": "POST",
+              "body": "{\"code\":\"OPENBUILD10\"}"
+            },
+            {
+              "kind": "fetch",
+              "url": "/coupon",
+              "method": "POST",
+              "body": "{\"code\":\"OPENBUILD10\"}"
+            }
+          ],
+          "formSubmits": []
+        }
+      },
+      "verdict": "caught"
+    }
+  ],
+  "oneshot": []
+}
