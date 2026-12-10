@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { buildSandboxedDoc } from "@/lib/harness";
 import { runPlan } from "@/lib/runner";
 import { MAX_INPUT_CHARS, SAMPLES } from "@/lib/samples";
-import type { AttackResult } from "@/lib/types";
+import type { AttackPlan, AttackResult } from "@/lib/types";
 
 const STATUS_STYLES: Record<AttackResult["status"], string> = {
   REPRODUCED: "bg-red-100 text-red-900 border-red-300",
@@ -17,6 +17,10 @@ export default function Home() {
   const [activeSampleId, setActiveSampleId] = useState<string | null>(SAMPLES[0].id);
   const [results, setResults] = useState<AttackResult[]>([]);
   const [running, setRunning] = useState(false);
+  const [planInfo, setPlanInfo] = useState<string>(
+    "Hand-written attack plan · no AI (cached AI plan not generated yet)"
+  );
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const sandboxHostRef = useRef<HTMLDivElement>(null);
 
   const activeSample = SAMPLES.find((s) => s.id === activeSampleId) ?? null;
@@ -32,16 +36,64 @@ export default function Home() {
     setHtml(s.html);
     setActiveSampleId(id);
     setResults([]);
+    setErrorMsg(null);
+    setPlanInfo(
+      s.cachedPlan && s.cachedPlan.length > 0
+        ? `Cached AI response · model ${s.cachedModel ?? "unknown"}`
+        : "Hand-written attack plan · no AI (cached AI plan not generated yet)"
+    );
   }
 
   async function onAttack() {
-    if (!sandboxHostRef.current || !activeSample || !sampleUnchanged) return;
+    if (!sandboxHostRef.current || running) return;
+    if (!html.trim()) {
+      setErrorMsg("Paste some HTML first, or pick a sample.");
+      return;
+    }
     setRunning(true);
     setResults([]);
+    setErrorMsg(null);
     try {
-      await runPlan(html, activeSample.handPlan, sandboxHostRef.current, (r) => {
+      let plan = activeSample?.cachedPlan;
+      let label = "";
+      if (activeSample && sampleUnchanged && plan && plan.length > 0) {
+        label = `Cached AI response · model ${activeSample.cachedModel ?? "unknown"}`;
+      } else if (activeSample && sampleUnchanged) {
+        plan = activeSample.handPlan;
+        label = "Hand-written attack plan · no AI (cached AI plan not generated yet)";
+      } else {
+        const res = await fetch("/api/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ html }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          plan?: AttackPlan[];
+          modelUsed?: string;
+          error?: string;
+        };
+        if (!res.ok) {
+          setErrorMsg(
+            data.error || "AI planning failed. Try again, or pick a sample."
+          );
+          return;
+        }
+        plan = data.plan ?? [];
+        label = `AI plan · model ${data.modelUsed ?? "unknown"}`;
+        if (!plan || plan.length === 0) {
+          setPlanInfo(label);
+          setErrorMsg(
+            "The planner proposed no attacks for this UI. A plan is only a hypothesis — try a sample instead."
+          );
+          return;
+        }
+      }
+      setPlanInfo(label);
+      await runPlan(html, plan, sandboxHostRef.current, (r) => {
         setResults((prev) => [...prev, r]);
       });
+    } catch {
+      setErrorMsg("Network error while planning. Try again, or use a sample.");
     } finally {
       setRunning(false);
     }
@@ -110,21 +162,23 @@ export default function Home() {
             <button
               type="button"
               onClick={onAttack}
-              disabled={running || !sampleUnchanged}
+              disabled={running || !html.trim()}
               className="mt-2 w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
             >
               {running ? "Attacking…" : "Attack"}
             </button>
             {activeSample && !sampleUnchanged && (
               <p className="mt-2 text-xs text-zinc-600">
-                You edited the sample. In this milestone, attacks use the sample&apos;s
-                hand-written plan — re-select the sample to run it unchanged. AI planning
-                for custom code arrives next.
+                You edited the sample — Attack will ask the AI to plan attacks for
+                your version. Re-select the sample to run its saved plan instantly.
               </p>
             )}
-            <p className="mt-2 text-xs text-zinc-500">
-              Plan source: hand-written (no AI yet) · model: none
-            </p>
+            <p className="mt-2 text-xs text-zinc-500">Plan source: {planInfo}</p>
+            {errorMsg && (
+              <p role="alert" className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                {errorMsg}
+              </p>
+            )}
           </div>
         </section>
 
@@ -204,8 +258,8 @@ export default function Home() {
       </main>
 
       <footer className="px-4 pb-6 text-xs text-zinc-500 sm:px-6">
-        Milestone 1 build: sandbox + harness + hand-written attack plans. AI planning,
-        patching and retest are next. Statuses are always shown as text, not colour alone.
+        AI plans attacks, the sandbox measures them — nothing is called a bug without
+        measured evidence. Statuses are shown as text, not colour alone.
       </footer>
 
       {/* Attack iframes are appended here (off-screen, never display:none) */}

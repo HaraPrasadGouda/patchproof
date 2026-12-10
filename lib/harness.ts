@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars, @typescript-eslint/no-unused-expressions, @typescript-eslint/no-this-alias, no-var -- this function is serialized
+   with toString() and runs inside the sandbox; it must stay self-contained plain JS. */
 // Sandbox document builder + in-iframe harness.
 // The harness runs INSIDE the sandboxed iframe (no allow-same-origin),
 // stubs network, records submissions, executes one attack, and reports
