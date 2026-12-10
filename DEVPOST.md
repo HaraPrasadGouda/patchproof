@@ -146,7 +146,9 @@ and pushed before continuing).
 ## Demo assets
 
 - Live demo: https://patchproof-ebon.vercel.app
-- [PENDING: 60–90s walkthrough video — sample → Attack → REPRODUCED with
-  evidence → Fix it → FIXED + happy-path OK. Record locally, upload, paste
-  link here and in the Devpost form.]
+- Walkthrough video (41s): recorded from the live site following the Booking
+  sample through Attack → reproduced evidence → Fix it → 3/3 FIXED. The
+  author chose not to host it on YouTube/Vimeo, so it is kept as a local
+  file (`patchproof-demo.mp4`) rather than linked on Devpost; the live demo
+  above runs the identical flow.
 - Screenshots: see `docs/screenshots/` in the repo.
