@@ -79,10 +79,15 @@ touch the fixtures, and re-ran to the numbers above. Lesson: in a
 "measurement" tool, the measuring instrument itself needs testing.
 
 The same page runs a one-shot baseline — the same model only reads each
-fixture and lists suspected bugs (no execution) — and saves its raw outputs.
-[PENDING before submitting: run one-shot with a configured key and paste its
-caught/missed/false-alarm counts here. No baseline numbers are claimed until
-then.]
+fixture and lists suspected bugs (no execution) — and saves its raw outputs
+(`eval/oneshot-results.json`). Its real numbers, mechanism-matched scoring:
+**detected 5/6** planted mechanisms, **missed 1** (profile long-text: the
+model returned an empty list), **1 mechanism false alarm** across the 4
+clean fixtures. Stricter any-suspicion reading: 3/4 clean fixtures flagged,
+22 suspected entries total for 6 planted mechanisms. One response was
+malformed JSON and one fixture needed a retry after a quota error — both
+visible in the raw file. Measurement beat the same model's unaided reading
+on every axis that mattered here, without tuning anything after the fact.
 
 ## Limitations
 
@@ -95,8 +100,12 @@ then.]
   bugs, or claim to be first of its kind.
 - Live AI features need a server `GEMINI_API_KEY`; without one the app says
   so plainly, samples still run (saved plans), and quota exhaustion returns a
-  clear message. [PENDING: generate cached sample plans with
-  `scripts/generate-cache.mjs` and verify a live patch end-to-end.]
+  clear message. Verified live with a key: cached plans were generated for
+  all three samples (Flash-Lite; the primary model fell back on quota), and
+  the Checkout flow measured 3 reproduced attacks, patched them, retested
+  **3/3 FIXED** with the happy path intact. The planner initially returned
+  zero attacks for the form-less profile card twice — fixed by clarifying
+  the prompt, not by hand-writing its plan.
 
 ## Stack, providers, datasets, credits
 

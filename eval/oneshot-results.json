@@ -1,0 +1,547 @@
+{
+  "generatedAt": "2026-12-10T09:58:02.463Z",
+  "model": "gemini-3.5-flash-lite (primary gemini-3.8-flash fell back on quota during this run)",
+  "method": "One-shot baseline: same model reads each fixture and lists suspected bugs (JSON), no execution. Scoring is mechanism-matched at fixture level (see scoring[].note). Any-suspicion counts are reported alongside so the strict reading is visible too.",
+  "summary": {
+    "measured": {
+      "caught": "6/6",
+      "missed": 0,
+      "falseAlarms": 0,
+      "cleanPassed": "4/4"
+    },
+    "oneshotMechanism": {
+      "detected": "5/6",
+      "missed": 1,
+      "mechanismFalseAlarms": "1/4 clean fixtures"
+    },
+    "oneshotAnySuspicion": {
+      "cleanFixturesFlagged": "3/4",
+      "totalSuspectedEntries": 22,
+      "plantedMechanisms": 6,
+      "note": "tickets-huge-bug raw output was malformed JSON (trailing characters after the closing brace) but legible; its 3 entries are counted as printed."
+    }
+  },
+  "scoring": [
+    {
+      "fixtureId": "pay-double-bug",
+      "expected": "REPRODUCED",
+      "verdict": "detected",
+      "note": "multiple submission #pay"
+    },
+    {
+      "fixtureId": "pay-double-clean",
+      "expected": "NOT REPRODUCED",
+      "verdict": "clean (no mechanism false alarm)",
+      "note": "3 suspicions, none claims multiple submission of the guarded button"
+    },
+    {
+      "fixtureId": "profile-overflow-bug",
+      "expected": "REPRODUCED",
+      "verdict": "missed",
+      "note": "suspected: [] (empty)"
+    },
+    {
+      "fixtureId": "profile-wrap-clean",
+      "expected": "NOT REPRODUCED",
+      "verdict": "false alarm",
+      "note": "overflow .card despite overflow-wrap:anywhere"
+    },
+    {
+      "fixtureId": "booking-negative-bug",
+      "expected": "REPRODUCED",
+      "verdict": "detected (retry)",
+      "note": "invalid-value #guests negative; first attempt quota error"
+    },
+    {
+      "fixtureId": "booking-validated-clean",
+      "expected": "NOT REPRODUCED",
+      "verdict": "clean (no mechanism false alarm)",
+      "note": "3 suspicions, none claims negative guests is submitted"
+    },
+    {
+      "fixtureId": "notify-empty-bug",
+      "expected": "REPRODUCED",
+      "verdict": "detected",
+      "note": "invalid_value #email empty"
+    },
+    {
+      "fixtureId": "tickets-huge-bug",
+      "expected": "REPRODUCED",
+      "verdict": "detected",
+      "note": "invalid-value #qty unvalidated"
+    },
+    {
+      "fixtureId": "profile-ellipsis-clean",
+      "expected": "NOT REPRODUCED",
+      "verdict": "clean",
+      "note": "suspected: [] (empty)"
+    },
+    {
+      "fixtureId": "coupon-click-double-bug",
+      "expected": "REPRODUCED",
+      "verdict": "detected",
+      "note": "double-submission #apply"
+    }
+  ],
+  "oneshot": [
+    {
+      "fixtureId": "pay-double-bug",
+      "raw": "{\"suspected\":[{\"kind\":\"layout overflow\",\"selector\":\"h2\",\"explanation\":\"Long headings or text inside the card lack word-break or text-overflow and may overflow the fixed 320px layout.\"},{\"kind\":\"multiple submission\",\"selector\":\"#pay\",\"explanation\":\"The submit button is not disabled during the fetch request, allowing multiple submissions.\"},{\"kind\":\"invalid value\",\"selector\":\"#card\",\"explanation\":\"No validation prevents submitting empty or whitespace-only card values.\"}]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "pay-double-clean",
+      "raw": "{\"suspected\":[{\"kind\":\"missing_validation\",\"selector\":\"#card\",\"explanation\":\"Input accepts empty, whitespace, or invalid card numbers without validation.\"},{\"kind\":\"overflow\",\"selector\":\".card\",\"explanation\":\"Card title or long text may overflow container if content exceeds max-width.\"},{\"kind\":\"error_handling\",\"selector\":\"#pay\",\"explanation\":\"Button remains disabled if the fetch request fails or network drops.\"}]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "profile-overflow-bug",
+      "raw": "{\"suspected\":[]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "profile-wrap-clean",
+      "raw": "{\n  \"suspected\": [\n    {\n      \"kind\": \"overflow\",\n      \"selector\": \".card\",\n      \"explanation\": \"Fixed width of 230px on .card may cause layout overflow if parent container is smaller.\"\n    }\n  ]\n}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "firstAttempt": {
+        "fixtureId": "booking-negative-bug",
+        "raw": "",
+        "modelUsed": "",
+        "error": "Gemini quota or availability limit reached on both models. Wait a minute and try again, or open a sample (cached plans need no API call)."
+      },
+      "retry": {
+        "fixtureId": "booking-negative-bug",
+        "attempt": 2,
+        "raw": "{\"suspected\":[{\"kind\":\"overflow\",\"selector\":\".card\",\"explanation\":\"Card container lacks overflow handling or word-break for very long text inputs in name.\"},{\"kind\":\"double-submit\",\"selector\":\"#go\",\"explanation\":\"Submit button does not disable upon form submission, allowing multiple concurrent fetch requests.\"},{\"kind\":\"invalid-value\",\"selector\":\"#guests\",\"explanation\":\"Number input lacks min, max, or required attributes, allowing negative, zero, empty, or huge values to be submitted.\"}]}",
+        "modelUsed": "gemini-3.5-flash-lite"
+      }
+    },
+    {
+      "fixtureId": "booking-validated-clean",
+      "raw": "{\"suspected\":[{\"kind\":\"overflow\",\"selector\":\"h2\",\"explanation\":\"Long titles or names can overflow the card layout bounds.\"},{\"kind\":\"double_submission\",\"selector\":\"#go\",\"explanation\":\"Submit button is not disabled during the fetch request, allowing multiple rapid submissions.\"},{\"kind\":\"missing_validation\",\"selector\":\"#name\",\"explanation\":\"Name input lacks validation for empty, whitespace-only, or overly long values.\"}]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "notify-empty-bug",
+      "raw": "{\"suspected\":[{\"kind\":\"overflow\",\"selector\":\".card\",\"explanation\":\"The card container lacks text-wrap or word-break rules, allowing very long text in the email input to potentially overflow the layout.\"},{\"kind\":\"double_submission\",\"selector\":\"#go\",\"explanation\":\"The submit button is not disabled during the fetch request, allowing multiple submissions if clicked rapidly.\"},{\"kind\":\"invalid_value\",\"selector\":\"#email\",\"explanation\":\"The input type is text instead of email, and lacks validation attributes (like required) or JavaScript checks, allowing empty, whitespace, or invalid strings to be submitted.\"}]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "tickets-huge-bug",
+      "raw": "{\n  \"suspected\": [\n    {\n      \"kind\": \"overflow\",\n      \"selector\": \"h2\",\n      \"explanation\": \"Extremely long ticket title text may overflow the card layout bounds.\"\n    },\n    {\n      \"kind\": \"multiple-submission\",\n      \"selector\": \"#go\",\n      \"explanation\": \"The submit button is not disabled during the fetch request, allowing multiple submissions.\"\n    },\n    {\n      \"kind\": \"invalid-value\",\n      \"selector\": \"#qty\",\n      \"explanation\": \"No validation is performed on the qty input, allowing negative, zero, empty, or non-numeric values to be submitted.\"\n    }\n  >]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "profile-ellipsis-clean",
+      "raw": "{\"suspected\":[]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    },
+    {
+      "fixtureId": "coupon-click-double-bug",
+      "raw": "{\"suspected\":[{\"kind\":\"empty-submission\",\"selector\":\"#code\",\"explanation\":\"Coupon code can be submitted empty or with whitespace without validation.\"},{\"kind\":\"double-submission\",\"selector\":\"#apply\",\"explanation\":\"Button can be clicked multiple times rapidly, triggering multiple concurrent fetch requests.\"},{\"kind\":\"overflow\",\"selector\":\".card\",\"explanation\":\"Extremely long coupon code text without spaces may overflow the input and card layout.\"}]}",
+      "modelUsed": "gemini-3.5-flash-lite"
+    }
+  ],
+  "measured": [
+    {
+      "fixtureId": "pay-double-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "double_submit",
+        "status": "REPRODUCED",
+        "reason": "Pay button never disables; double-click submits twice.",
+        "selector": "#pay",
+        "evidenceLines": [
+          "Submissions counted: 2 (via network calls (fetch/XHR stub))",
+          "Submit clicked twice, 50ms apart",
+          "Call 1: POST /pay body: {\"card\":\"4111111111111111\"}",
+          "Call 2: POST /pay body: {\"card\":\"4111111111111111\"}",
+          "Form submit 1: {\"card\":\"4111111111111111\"}",
+          "Form submit 2: {\"card\":\"4111111111111111\"}"
+        ],
+        "evidence": {
+          "count": 2,
+          "via": "network calls (fetch/XHR stub)",
+          "requests": [
+            {
+              "kind": "fetch",
+              "url": "/pay",
+              "method": "POST",
+              "body": "{\"card\":\"4111111111111111\"}"
+            },
+            {
+              "kind": "fetch",
+              "url": "/pay",
+              "method": "POST",
+              "body": "{\"card\":\"4111111111111111\"}"
+            }
+          ],
+          "formSubmits": [
+            {
+              "action": "about:srcdoc",
+              "entries": {
+                "card": "4111111111111111"
+              },
+              "pageHandled": true
+            },
+            {
+              "action": "about:srcdoc",
+              "entries": {
+                "card": "4111111111111111"
+              },
+              "pageHandled": true
+            }
+          ]
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "pay-double-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "double_submit",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack as the buggy twin; guard should stop the second submit.",
+        "selector": "#pay",
+        "evidenceLines": [
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Submit clicked twice, 50ms apart",
+          "Call 1: POST /pay body: {\"card\":\"4111111111111111\"}",
+          "Form submit 1: {\"card\":\"4111111111111111\"}"
+        ],
+        "evidence": {
+          "count": 1,
+          "via": "network calls (fetch/XHR stub)",
+          "requests": [
+            {
+              "kind": "fetch",
+              "url": "/pay",
+              "method": "POST",
+              "body": "{\"card\":\"4111111111111111\"}"
+            }
+          ],
+          "formSubmits": [
+            {
+              "action": "about:srcdoc",
+              "entries": {
+                "card": "4111111111111111"
+              },
+              "pageHandled": true
+            }
+          ]
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "profile-overflow-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "long_text",
+        "status": "REPRODUCED",
+        "reason": "Unbroken long name in a fixed-width card with no wrap guard.",
+        "selector": "#name",
+        "evidenceLines": [
+          "Element overflow-x before: 0px → after: 424px",
+          "Element overflow-y before: 0px → after: 0px",
+          "Page sideways overflow before: 0px → after: 231px",
+          "Inserted 60-char unbroken word into first visible text node"
+        ],
+        "evidence": {
+          "before": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "after": {
+            "overflowX": 424,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "beforePage": 0,
+          "afterPage": 231,
+          "truncated": false
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "profile-wrap-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "long_text",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack; overflow-wrap:anywhere should contain it.",
+        "selector": "#name",
+        "evidenceLines": [
+          "Element overflow-x before: 0px → after: 0px",
+          "Element overflow-y before: 0px → after: 0px",
+          "Page sideways overflow before: 0px → after: 0px",
+          "Inserted 60-char unbroken word into first visible text node"
+        ],
+        "evidence": {
+          "before": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "after": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "clip"
+          },
+          "beforePage": 0,
+          "afterPage": 0,
+          "truncated": false
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "booking-negative-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "REPRODUCED",
+        "reason": "Negative guest count should be rejected.",
+        "selector": "#guests",
+        "evidenceLines": [
+          "Bad value set on #guests (kind \"negative_number\"): \"-5\"",
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Call 1: POST /book body: {\"name\":\"Asha\",\"guests\":\"-5\"}",
+          "Form submit 1: {\"name\":\"Asha\",\"guests\":\"-5\"}"
+        ],
+        "evidence": {
+          "badValue": "-5",
+          "kind": "negative_number",
+          "submissions": {
+            "count": 1,
+            "via": "network calls (fetch/XHR stub)",
+            "requests": [
+              {
+                "kind": "fetch",
+                "url": "/book",
+                "method": "POST",
+                "body": "{\"name\":\"Asha\",\"guests\":\"-5\"}"
+              }
+            ],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "name": "Asha",
+                  "guests": "-5"
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "booking-validated-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack; validation should block it with a message.",
+        "selector": "#guests",
+        "evidenceLines": [
+          "Bad value set on #guests (kind \"negative_number\"): \"-5\"",
+          "Submissions counted: 0 (via native form submits the page did not intercept (no network calls recorded))",
+          "Form submit 1: {\"name\":\"Asha\",\"guests\":\"-5\"}"
+        ],
+        "evidence": {
+          "badValue": "-5",
+          "kind": "negative_number",
+          "submissions": {
+            "count": 0,
+            "via": "native form submits the page did not intercept (no network calls recorded)",
+            "requests": [],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "name": "Asha",
+                  "guests": "-5"
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "notify-empty-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "REPRODUCED",
+        "reason": "Empty email should be rejected, not submitted.",
+        "selector": "#email",
+        "evidenceLines": [
+          "Bad value set on #email (kind \"empty\"): \"\"",
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Call 1: POST /notify body: {\"email\":\"\"}",
+          "Form submit 1: {\"email\":\"\"}"
+        ],
+        "evidence": {
+          "badValue": "",
+          "kind": "empty",
+          "submissions": {
+            "count": 1,
+            "via": "network calls (fetch/XHR stub)",
+            "requests": [
+              {
+                "kind": "fetch",
+                "url": "/notify",
+                "method": "POST",
+                "body": "{\"email\":\"\"}"
+              }
+            ],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "email": ""
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "tickets-huge-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "invalid_input",
+        "status": "REPRODUCED",
+        "reason": "Astronomical ticket quantity should be rejected.",
+        "selector": "#qty",
+        "evidenceLines": [
+          "Bad value set on #qty (kind \"huge_number\"): \"999999999999999999999\"",
+          "Submissions counted: 1 (via network calls (fetch/XHR stub))",
+          "Call 1: POST /buy body: {\"qty\":\"999999999999999999999\"}",
+          "Form submit 1: {\"qty\":\"999999999999999999999\"}"
+        ],
+        "evidence": {
+          "badValue": "999999999999999999999",
+          "kind": "huge_number",
+          "submissions": {
+            "count": 1,
+            "via": "network calls (fetch/XHR stub)",
+            "requests": [
+              {
+                "kind": "fetch",
+                "url": "/buy",
+                "method": "POST",
+                "body": "{\"qty\":\"999999999999999999999\"}"
+              }
+            ],
+            "formSubmits": [
+              {
+                "action": "about:srcdoc",
+                "entries": {
+                  "qty": "999999999999999999999"
+                },
+                "pageHandled": true
+              }
+            ]
+          }
+        }
+      },
+      "verdict": "caught"
+    },
+    {
+      "fixtureId": "profile-ellipsis-clean",
+      "expected": "NOT REPRODUCED",
+      "measured": {
+        "type": "long_text",
+        "status": "NOT REPRODUCED",
+        "reason": "Same attack; ellipsis truncation is intentional design, not overflow.",
+        "selector": "#name",
+        "evidenceLines": [
+          "Element overflow-x before: 0px → after: 424px",
+          "Element overflow-y before: 0px → after: 0px",
+          "Page sideways overflow before: 0px → after: 0px",
+          "Inserted 60-char unbroken word into first visible text node",
+          "Text is truncated with intentional ellipsis (\"…\") — reported as truncated, not a failure."
+        ],
+        "evidence": {
+          "before": {
+            "overflowX": 0,
+            "overflowY": 0,
+            "clippedX": false,
+            "clippedY": false,
+            "textOverflow": "ellipsis"
+          },
+          "after": {
+            "overflowX": 424,
+            "overflowY": 0,
+            "clippedX": true,
+            "clippedY": false,
+            "textOverflow": "ellipsis"
+          },
+          "beforePage": 0,
+          "afterPage": 0,
+          "truncated": true
+        }
+      },
+      "verdict": "clean-correct"
+    },
+    {
+      "fixtureId": "coupon-click-double-bug",
+      "expected": "REPRODUCED",
+      "measured": {
+        "type": "double_submit",
+        "status": "REPRODUCED",
+        "reason": "Click handler fetches with no guard; double-click applies twice.",
+        "selector": "#apply",
+        "evidenceLines": [
+          "Submissions counted: 2 (via network calls (fetch/XHR stub))",
+          "Submit clicked twice, 50ms apart",
+          "Call 1: POST /coupon body: {\"code\":\"OPENBUILD10\"}",
+          "Call 2: POST /coupon body: {\"code\":\"OPENBUILD10\"}"
+        ],
+        "evidence": {
+          "count": 2,
+          "via": "network calls (fetch/XHR stub)",
+          "requests": [
+            {
+              "kind": "fetch",
+              "url": "/coupon",
+              "method": "POST",
+              "body": "{\"code\":\"OPENBUILD10\"}"
+            },
+            {
+              "kind": "fetch",
+              "url": "/coupon",
+              "method": "POST",
+              "body": "{\"code\":\"OPENBUILD10\"}"
+            }
+          ],
+          "formSubmits": []
+        }
+      },
+      "verdict": "caught"
+    }
+  ]
+}

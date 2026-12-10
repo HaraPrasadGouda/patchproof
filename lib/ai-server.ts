@@ -120,6 +120,7 @@ Rules:
 - "valid_values" must fill the form correctly so a normal submission succeeds: plausible values for every required-looking field (valid email, dates in yyyy-mm-dd, numbers in a sane range).
 - Use submit_selector "" when there is no submit element, invalid_kind "" when not applicable.
 - "reason" is ONE short line explaining what might go wrong.
+- Even a page with no form can have attacks: check every heading, name, label and text block inside a fixed-width, clipped or card-like container for long_text.
 - Do not invent elements, ids, or attack types. If nothing plausible exists, return an empty attacks array.
 - These are only hypotheses. A separate sandbox will measure each one; do not claim a bug exists.
 

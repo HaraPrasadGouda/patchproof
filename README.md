@@ -99,14 +99,29 @@ rules were fixed to the spec's definitions (fixtures were **not** edited);
 the rerun above is the result. This is the project's main observed failure
 case, and it is also why measurement rules matter.
 
-The one-shot baseline (same model, code-reading only, no execution) is run
-from `/eval` and its raw outputs saved/downloaded as JSON. Its numbers are
-reported in `DEVPOST.md` once a run with a configured API key is completed —
-no baseline numbers are claimed before then.
+The one-shot baseline (same model, code-reading only, no execution) was run
+from `/eval` with a configured API key; raw outputs and mechanism-matched
+scoring are saved in `eval/oneshot-results.json`. Its numbers: **detected
+5/6** planted mechanisms, **missed 1** (the profile long-text fixture —
+the model returned an empty suspicion list), **1 mechanism false alarm**
+on the 4 clean fixtures (it flagged overflow on the `overflow-wrap:anywhere`
+card). Under the stricter any-suspicion reading, 3/4 clean fixtures were
+flagged with something and the baseline produced 22 suspected entries
+across 10 fixtures for 6 planted mechanisms. One baseline response was
+malformed JSON (legible, counted as printed), and one fixture first hit a
+quota error and succeeded on retry — both kept in the saved raw file.
 
 ## Failure cases & limitations
 
 - **Observed:** the two harness false alarms above (fixed).
+- **Observed (planner):** with `gemini-3.5-flash-lite`, the profile sample
+  first returned zero attacks twice; after clarifying in the prompt that
+  form-less pages can still have long-text attacks, generation produced a
+  real 2-attack plan for it. During generation the primary
+  `gemini-3.8-flash` fell back to Flash-Lite on quota errors.
+- **Verified live:** with a configured key, the Checkout sample's cached
+  plan (3 attacks) measured all `REPRODUCED`, the AI patch retested
+  **3/3 FIXED**, and the happy-path check passed (exactly 1 submission).
 - **Live-AI paths require `GEMINI_API_KEY`**: without it, samples still work
   (hand-written plans until cached AI plans are generated; see below) and the
   UI says why AI planning is unavailable. Quota exhaustion on both models
@@ -135,8 +150,11 @@ npm run dev -- -p 3100
 node scripts/generate-cache.mjs http://localhost:3100
 ```
 
-Until that script has been run, samples use clearly-labelled hand-written
-plans and the UI says so.
+Generated on 2026-12-10 with `gemini-3.5-flash-lite` (the primary model fell
+back on quota): Checkout 3 attacks, Profile 2, Booking 3, stored in
+`lib/cached-plans.json` with model and timestamp per sample. The UI labels
+these "Cached AI response". If the cache file were empty, samples would
+fall back to clearly-labelled hand-written plans.
 
 ## Stack & credits
 

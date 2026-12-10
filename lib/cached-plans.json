@@ -1,1 +1,110 @@
-{}
+{
+  "checkout": {
+    "attacks": [
+      {
+        "type": "long_text",
+        "selector": "h2",
+        "valid_values": [],
+        "reason": "An extremely long heading text might overflow or break out of the checkout card layout."
+      },
+      {
+        "type": "double_submit",
+        "selector": "#email",
+        "submit_selector": "#pay-btn",
+        "valid_values": [
+          {
+            "selector": "#email",
+            "value": "user@example.com"
+          },
+          {
+            "selector": "#amount",
+            "value": "499"
+          }
+        ],
+        "reason": "Double clicking the pay button quickly may trigger multiple parallel payment requests if the button does not disable itself."
+      },
+      {
+        "type": "invalid_input",
+        "selector": "#amount",
+        "submit_selector": "#pay-btn",
+        "valid_values": [
+          {
+            "selector": "#email",
+            "value": "user@example.com"
+          }
+        ],
+        "invalid_kind": "negative_number",
+        "reason": "Submitting a negative payment amount could lead to incorrect financial calculations or unintended backend behavior."
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "generatedAt": "2026-12-10T09:52:31.597Z"
+  },
+  "profile": {
+    "attacks": [
+      {
+        "type": "long_text",
+        "selector": "#profile-name",
+        "valid_values": [],
+        "reason": "An extremely long unbroken name might overflow or clip inside the fixed 240px card width."
+      },
+      {
+        "type": "long_text",
+        "selector": "#profile-bio",
+        "valid_values": [],
+        "reason": "A long unbroken bio text could cause layout breaking or text overlap inside the narrow card container."
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "generatedAt": "2026-12-10T09:52:35.414Z"
+  },
+  "booking": {
+    "attacks": [
+      {
+        "type": "long_text",
+        "selector": "h2",
+        "valid_values": [],
+        "reason": "An extremely long heading inside a narrow card might overflow or break layout."
+      },
+      {
+        "type": "double_submit",
+        "selector": "#guest-name",
+        "submit_selector": "#book-btn",
+        "valid_values": [
+          {
+            "selector": "#guest-name",
+            "value": "Alice Smith"
+          },
+          {
+            "selector": "#session-date",
+            "value": "2025-06-01"
+          },
+          {
+            "selector": "#guests",
+            "value": "2"
+          }
+        ],
+        "reason": "Rapid double clicks on the booking button could trigger duplicate requests if the button is not disabled."
+      },
+      {
+        "type": "invalid_input",
+        "selector": "#guests",
+        "submit_selector": "#book-btn",
+        "valid_values": [
+          {
+            "selector": "#guest-name",
+            "value": "Bob Jones"
+          },
+          {
+            "selector": "#session-date",
+            "value": "2025-06-02"
+          }
+        ],
+        "invalid_kind": "negative_number",
+        "reason": "Submitting a negative guest count does not make semantic sense for a booking."
+      }
+    ],
+    "model": "gemini-3.5-flash-lite",
+    "generatedAt": "2026-12-10T09:52:37.626Z"
+  }
+}

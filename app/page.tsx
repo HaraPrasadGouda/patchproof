@@ -51,8 +51,10 @@ export default function Home() {
   const [activeSampleId, setActiveSampleId] = useState<string | null>(SAMPLES[0].id);
   const [results, setResults] = useState<AttackResult[]>([]);
   const [running, setRunning] = useState(false);
-  const [planInfo, setPlanInfo] = useState<string>(
-    "Hand-written attack plan · no AI (cached AI plan not generated yet)"
+  const [planInfo, setPlanInfo] = useState<string>(() =>
+    SAMPLES[0].cachedPlan && SAMPLES[0].cachedPlan.length > 0
+      ? `Cached AI response · model ${SAMPLES[0].cachedModel ?? "unknown"}`
+      : "Hand-written attack plan · no AI (cached AI plan not generated yet)"
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [lastPlan, setLastPlan] = useState<AttackPlan[]>([]);
