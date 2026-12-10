@@ -127,9 +127,8 @@ quota error and succeeded on retry — both kept in the saved raw file.
   plan (3 attacks) measured all `REPRODUCED`, the AI patch retested
   **3/3 FIXED**, and the happy-path check passed (exactly 1 submission).
 - **Live-AI paths require `GEMINI_API_KEY`**: without it, samples still work
-  (hand-written plans until cached AI plans are generated; see below) and the
-  UI says why AI planning is unavailable. Quota exhaustion on both models
-  returns a clear message.
+  (cached plans are in the repo; see below) and the UI says why AI planning
+  is unavailable. Quota exhaustion on both models returns a clear message.
 - Patch quality is not verified beyond re-running the same attacks and the
   happy-path check. **PatchProof does not prove a fix is safe**, find all bugs,
   or claim to be first of its kind.
@@ -163,6 +162,7 @@ fall back to clearly-labelled hand-written plans.
 ## Stack & credits
 
 - Next.js (App Router) + TypeScript + Tailwind CSS (MIT), hosted on Vercel.
+- Lucide icons (ISC) via `lucide-react`.
 - `@google/genai` (Apache-2.0) — Google Gemini API (`GEMINI_API_KEY` server-side only).
 - No datasets beyond the 10 hand-made eval fixtures and 3 samples in this repo.
 - Existing frameworks/libraries above predate the event; everything else —
@@ -185,9 +185,11 @@ to Google's Gemini API. The input box states this next to the paste area.
 
 ```
 npm install
-cp .env.example .env.local   # add GEMINI_API_KEY (optional for samples/eval)
+cp .env.example .env.local   # Windows PowerShell: Copy-Item .env.example .env.local
+                             # then add GEMINI_API_KEY (optional for samples/eval)
 npm run dev                  # http://localhost:3000  ·  /eval for fixtures
-npm run build && npm run lint
+npm run build
+npm run lint
 ```
 
 ## Team
