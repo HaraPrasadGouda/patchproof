@@ -133,18 +133,17 @@ export default function EvalPage() {
   const cleanCorrect = rows.filter((r) => r.verdict === "clean-correct").length;
   const indeterminate = rows.filter((r) => r.verdict === "indeterminate").length;
 
-  const panel =
-    "rounded-2xl border border-black/10 bg-white p-5 shadow-[0_1px_2px_rgba(25,26,23,0.05)]";
+  const panel = "rounded-2xl border border-neutral-200 bg-white p-5";
   const focusRing =
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e4fd8] focus-visible:ring-offset-1";
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
 
   return (
-    <div className="min-h-screen bg-[#f4f3ef] text-[#191a17]">
-      <header className="border-b border-black/10 bg-[#f7f6f1]">
-        <div className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-white text-neutral-900 antialiased">
+      <header className="border-b border-neutral-200 bg-white">
+        <div className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className={`inline-flex items-center gap-1.5 rounded-lg text-[13px] font-medium text-[#1e4fd8] ${focusRing}`}
+            className={`inline-flex items-center gap-1.5 rounded-md text-[13px] text-neutral-500 transition-colors hover:text-neutral-900 ${focusRing}`}
           >
             <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
             PatchProof
@@ -152,7 +151,7 @@ export default function EvalPage() {
           <h1 className="mt-3 text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">
             Evaluation — measured vs one-shot
           </h1>
-          <p className="mt-2 max-w-3xl text-[14px] leading-6 text-[#5c5f58]">
+          <p className="mt-2 max-w-3xl text-[14px] leading-6 text-neutral-500">
             10 hand-made fixtures with planted bugs (6) and clean pages (4), written
             before running. PatchProof measures each expected attack in the sandbox;
             the one-shot baseline only reads the code and lists suspected bugs, same
@@ -162,14 +161,14 @@ export default function EvalPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <section className={panel}>
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={runEval}
               disabled={running}
-              className={`inline-flex items-center gap-2 rounded-xl bg-[#1e4fd8] px-4 py-2.5 text-[14px] font-semibold text-white transition-colors hover:bg-[#1a45bc] active:translate-y-px disabled:cursor-not-allowed disabled:bg-black/20 ${focusRing}`}
+              className={`inline-flex items-center gap-2 rounded-full bg-neutral-900 px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-neutral-700 active:translate-y-px disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 ${focusRing}`}
             >
               {!running && <Play size={16} strokeWidth={1.5} aria-hidden="true" />}
               {running ? "Running fixtures…" : "Run measured eval (10 fixtures)"}
@@ -178,21 +177,21 @@ export default function EvalPage() {
               type="button"
               onClick={runOneshot}
               disabled={oneshotRunning}
-              className={`inline-flex items-center gap-2 rounded-xl border border-black/15 px-4 py-2.5 text-[14px] font-medium transition-colors hover:border-black/35 hover:bg-[#fafaf7] disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+              className={`inline-flex items-center gap-2 rounded-full border border-neutral-300 px-5 py-2.5 text-[14px] font-medium transition-colors hover:border-neutral-400 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
             >
               {oneshotRunning ? "Asking model (one-shot)…" : "Run one-shot baseline (same model)"}
             </button>
             <button
               type="button"
               onClick={downloadRaw}
-              className={`inline-flex items-center gap-2 rounded-xl border border-black/15 px-4 py-2.5 text-[14px] font-medium transition-colors hover:border-black/35 hover:bg-[#fafaf7] ${focusRing}`}
+              className={`inline-flex items-center gap-2 rounded-full border border-neutral-300 px-5 py-2.5 text-[14px] font-medium transition-colors hover:border-neutral-400 hover:bg-neutral-50 ${focusRing}`}
             >
               <Download size={16} strokeWidth={1.5} aria-hidden="true" />
               Download raw outputs (JSON)
             </button>
           </div>
           {progress && (
-            <p aria-live="polite" className="mt-2 text-sm text-[#5c5f58]">
+            <p aria-live="polite" className="mt-2 text-sm text-neutral-500">
               {progress}
             </p>
           )}
@@ -205,9 +204,9 @@ export default function EvalPage() {
                 ["Clean pages correctly passed", cleanCorrect],
                 ["Indeterminate (could not run)", indeterminate],
               ].map(([label, n]) => (
-                <div key={label} className="rounded-xl border border-black/10 bg-[#fdfdfc] p-4">
+                <div key={label} className="rounded-xl border border-neutral-200 bg-white p-4">
                   <p className="text-[28px] font-semibold leading-none tabular-nums">{n}</p>
-                  <p className="mt-1.5 text-[12px] leading-4 text-[#5c5f58]">{label}</p>
+                  <p className="mt-1.5 text-[12px] leading-4 text-neutral-500">{label}</p>
                 </div>
               ))}
             </div>
@@ -218,7 +217,7 @@ export default function EvalPage() {
           <h2 className="text-[15px] font-medium">Measured results per fixture</h2>
           <table className="mt-3 w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="border-b border-black/10 text-xs text-[#5c5f58]">
+              <tr className="border-b border-neutral-200 text-xs text-neutral-500">
                 <th className="py-1 pr-3">Fixture</th>
                 <th className="py-1 pr-3">Planted</th>
                 <th className="py-1 pr-3">Expected</th>
@@ -230,12 +229,12 @@ export default function EvalPage() {
               {FIXTURES.map((f) => {
                 const row = rows.find((r) => r.fixtureId === f.id);
                 return (
-                  <tr key={f.id} className="border-b border-black/10 align-top">
+                  <tr key={f.id} className="border-b border-neutral-200 align-top">
                     <td className="py-2 pr-3">
                       <span className="font-medium">{f.label}</span>
-                      <span className="block text-xs text-[#8a8d84]">{f.planted}</span>
+                      <span className="block text-xs text-neutral-400">{f.planted}</span>
                       {row?.measured && (
-                        <span className="mt-1 block font-mono text-[11px] text-[#5c5f58]">
+                        <span className="mt-1 block font-mono text-[11px] text-neutral-500">
                           {row.measured.evidenceLines.join(" · ")}
                         </span>
                       )}
@@ -257,25 +256,25 @@ export default function EvalPage() {
           <h2 className="text-[15px] font-medium">
             One-shot baseline — raw model output (unmeasured suspicions)
           </h2>
-          <p className="mt-1 text-xs text-[#5c5f58]">
+          <p className="mt-1 text-xs text-neutral-500">
             Saved in this browser (localStorage) and downloadable above as raw JSON.
             One-shot output is never presented as a proven bug.
           </p>
           {oneshot.length === 0 && (
-            <p className="mt-2 text-sm text-[#5c5f58]">
+            <p className="mt-2 text-sm text-neutral-500">
               Not run yet. Needs GEMINI_API_KEY on the server; the measured eval above
               works without one.
             </p>
           )}
           <div className="mt-3 space-y-3">
             {oneshot.map((o) => (
-              <details key={o.fixtureId} className="rounded-lg border border-black/10 p-3">
+              <details key={o.fixtureId} className="rounded-lg border border-neutral-200 p-3">
                 <summary className="cursor-pointer text-sm font-medium">
                   {FIXTURES.find((f) => f.id === o.fixtureId)?.label ?? o.fixtureId}
                   {o.modelUsed ? ` · model ${o.modelUsed}` : ""}
                   {o.error ? ` · error: ${o.error}` : ""}
                 </summary>
-                <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-[#171814] p-3.5 font-mono text-[12px] leading-5 text-[#e8e6df]">
+                <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-lg border border-neutral-200 bg-neutral-50 p-3.5 font-mono text-[12px] leading-5 text-neutral-600">
                   {o.raw || o.error || "(empty)"}
                 </pre>
               </details>

@@ -2,24 +2,23 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, FlaskConical, Zap } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Zap } from "lucide-react";
 import { buildSandboxedDoc } from "@/lib/harness";
 import { diffLines } from "@/lib/diff";
 import { runAttack, runPlan } from "@/lib/runner";
 import { MAX_INPUT_CHARS, SAMPLES } from "@/lib/samples";
 import type { AttackPlan, AttackResult } from "@/lib/types";
 
-const STATUS_STYLES: Record<AttackResult["status"], string> = {
-  REPRODUCED: "border-[#b42318] bg-[#fef3f2] text-[#b42318]",
-  "NOT REPRODUCED": "border-[#067647] bg-[#ecfdf3] text-[#067647]",
-  "COULD NOT RUN": "border-[#b54708] bg-[#fffaeb] text-[#b54708]",
+const STATUS_DOT: Record<AttackResult["status"], string> = {
+  REPRODUCED: "bg-[#dc2626]",
+  "NOT REPRODUCED": "bg-[#16a34a]",
+  "COULD NOT RUN": "bg-[#d97706]",
 };
 
-function Stamp({ text, style }: { text: string; style: string }) {
+function StatusLabel({ text, dotClass }: { text: string; dotClass: string }) {
   return (
-    <span
-      className={`inline-block shrink-0 -rotate-1 rounded-md border-[1.5px] px-2 py-0.5 font-mono text-[11px] font-semibold ${style}`}
-    >
+    <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-neutral-900">
+      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${dotClass}`} />
       {text}
     </span>
   );
@@ -27,9 +26,8 @@ function Stamp({ text, style }: { text: string; style: string }) {
 
 function Evidence({ lines }: { lines: string[] }) {
   return (
-    <div className="mt-3 rounded-lg bg-[#171814] px-4 py-3">
-      <p className="font-mono text-[11px] text-[#9c9e94]">Measured evidence</p>
-      <ul className="mt-1.5 space-y-0.5 font-mono text-[12px] leading-6 text-[#e8e6df]">
+    <div className="mt-3 rounded-lg bg-neutral-50 px-3.5 py-3 ring-1 ring-neutral-200/70">
+      <ul className="space-y-0.5 font-mono text-[12px] leading-6 text-neutral-600">
         {lines.map((line, j) => (
           <li key={j} className="break-words">
             {line}
@@ -39,12 +37,6 @@ function Evidence({ lines }: { lines: string[] }) {
     </div>
   );
 }
-
-const STEPS = [
-  ["01", "Plan", "Gemini proposes attacks as strict JSON"],
-  ["02", "Run", "A CSP-locked sandbox executes each one"],
-  ["03", "Measure", "Code reads pixels and submission counts"],
-] as const;
 
 export default function Home() {
   const [html, setHtml] = useState(SAMPLES[0].html);
@@ -220,90 +212,58 @@ export default function Home() {
     [html, patchedHtml]
   );
 
-  const panel =
-    "rounded-2xl border border-black/10 bg-white p-5 shadow-[0_1px_2px_rgba(25,26,23,0.05)]";
-  const panelTitle = "text-[15px] font-medium text-[#191a17]";
-  const helper = "text-[13px] leading-5 text-[#5c5f58]";
+  const panel = "rounded-2xl border border-neutral-200 bg-white p-5";
+  const panelTitle = "text-[14px] font-medium text-neutral-900";
+  const helper = "text-[13px] leading-5 text-neutral-500";
   const focusRing =
-    "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e4fd8] focus-visible:ring-offset-1";
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2 focus-visible:ring-offset-white";
 
   return (
-    <div className="min-h-screen bg-[#f4f3ef] text-[#191a17]">
-      <header className="sticky top-0 z-20 border-b border-black/10 bg-[#f7f6f1]/90 backdrop-blur">
-        <div className="mx-auto flex h-16 w-full max-w-[1600px] items-center gap-3 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className={`flex items-center gap-3 rounded-lg ${focusRing}`}>
-            <span
-              aria-hidden="true"
-              className="grid h-9 w-9 place-items-center rounded-lg bg-[#191a17] font-mono text-[13px] font-semibold text-[#f4f3ef]"
-            >
-              P_
-            </span>
-            <span className="text-[17px] font-semibold tracking-tight">PatchProof</span>
+    <div className="min-h-screen bg-white text-neutral-900 antialiased">
+      <header className="border-b border-neutral-200">
+        <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center px-5 sm:px-8">
+          <Link href="/" className={`rounded-md text-[15px] font-semibold tracking-tight ${focusRing}`}>
+            PatchProof
           </Link>
-          <span className="hidden text-[13px] text-[#8a8d84] md:inline">
-            AI guesses, the browser proves
-          </span>
-          <nav className="ml-auto flex items-center gap-1.5" aria-label="Page">
+          <nav className="ml-auto flex items-center gap-5" aria-label="Page">
             <Link
               href="/eval"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#3d4038] transition-colors hover:bg-black/5 ${focusRing}`}
+              className={`rounded-md text-[13px] text-neutral-500 transition-colors hover:text-neutral-900 ${focusRing}`}
             >
-              <FlaskConical size={16} strokeWidth={1.5} aria-hidden="true" />
               Evaluation
             </Link>
             <a
               href="https://github.com/HaraPrasadGouda/patchproof"
               target="_blank"
               rel="noreferrer"
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[13px] font-medium text-[#3d4038] transition-colors hover:bg-black/5 ${focusRing}`}
+              className={`inline-flex items-center gap-1 rounded-md text-[13px] text-neutral-500 transition-colors hover:text-neutral-900 ${focusRing}`}
             >
               GitHub
-              <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+              <ArrowUpRight size={14} strokeWidth={1.5} aria-hidden="true" />
             </a>
           </nav>
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-8">
-        {/* Intro */}
-        <section className="animate-rise grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-end">
-          <div>
-            <h1 className="max-w-2xl text-[32px] font-semibold leading-[1.15] tracking-tight sm:text-[40px]">
-              AI guesses the bug. The browser proves it.
-            </h1>
-            <p className="mt-3 max-w-xl text-[15px] leading-6 text-[#5c5f58]">
-              Paste a small UI, let the planner propose nasty attacks, and watch a
-              sandboxed browser run them. Only measured results count as bugs.
-            </p>
-          </div>
-          <ol className="grid grid-cols-3 gap-4 lg:grid-cols-1 lg:gap-3">
-            {STEPS.map(([num, title, desc]) => (
-              <li key={num} className="flex items-baseline gap-3">
-                <span className="font-mono text-[12px] font-semibold text-[#1e4fd8]">
-                  {num}
-                </span>
-                <span>
-                  <span className="block text-[13px] font-medium">{title}</span>
-                  <span className="hidden text-[12px] leading-4 text-[#8a8d84] lg:block">
-                    {desc}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ol>
+      <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+        <section className="py-10 sm:py-12">
+          <h1 className="text-[32px] font-semibold leading-[1.15] tracking-tight sm:text-[40px]">
+            AI guesses, the browser proves
+          </h1>
+          <p className="mt-3 max-w-xl text-[15px] leading-6 text-neutral-500">
+            Paste a small UI. AI proposes hostile attacks, a sandboxed browser
+            runs them, and only measured results count as bugs.
+          </p>
         </section>
 
-        <main className="grid items-start gap-5 pb-6 lg:grid-cols-[340px_minmax(0,1fr)_380px]">
+        <main className="grid items-start gap-5 pb-10 lg:grid-cols-[300px_minmax(0,1fr)_340px]">
           {/* Left: samples + input */}
-          <section aria-labelledby="input-heading" className="animate-rise space-y-5 [animation-delay:60ms]">
+          <section aria-labelledby="input-heading" className="space-y-5">
             <div className={panel}>
               <h2 id="input-heading" className={panelTitle}>
                 Try a sample
               </h2>
-              <p className={helper + " mt-1"}>
-                One click loads the UI, one click on Attack runs it.
-              </p>
-              <div className="mt-4 flex flex-col gap-2">
+              <div className="mt-3.5 flex flex-col gap-2">
                 {SAMPLES.map((s) => {
                   const selected = activeSampleId === s.id;
                   return (
@@ -314,17 +274,17 @@ export default function Home() {
                       aria-pressed={selected}
                       className={`rounded-xl border px-3.5 py-3 text-left transition-colors ${focusRing} ${
                         selected
-                          ? "border-[#1e4fd8] bg-[#eef3fe]"
-                          : "border-black/10 bg-white hover:border-black/25 hover:bg-[#fafaf7]"
+                          ? "border-neutral-900 bg-neutral-50"
+                          : "border-neutral-200 hover:border-neutral-300"
                       }`}
                     >
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className="text-[14px] font-medium">{s.label}</span>
-                        <span className="shrink-0 font-mono text-[11px] text-[#8a8d84]">
+                        <span className="text-[13px] font-medium">{s.label}</span>
+                        <span className="shrink-0 font-mono text-[11px] text-neutral-400">
                           {s.handPlan[0]?.type}
                         </span>
                       </span>
-                      <span className="mt-0.5 block text-[12px] leading-4 text-[#5c5f58]">
+                      <span className="mt-0.5 block text-[12px] leading-4 text-neutral-500">
                         {s.blurb}
                       </span>
                     </button>
@@ -337,7 +297,7 @@ export default function Home() {
               <label htmlFor="html-input" className={panelTitle}>
                 Your UI code
               </label>
-              <p className="mt-1 text-[12px] leading-5 text-[#8a8d84]">
+              <p className="mt-1 text-[12px] leading-5 text-neutral-400">
                 HTML with inline CSS/JS. Paste only code you own or have permission
                 to test. No secrets or personal data. Code is sent to Google&apos;s
                 Gemini API.
@@ -349,19 +309,19 @@ export default function Home() {
                 onChange={(e) => setHtml(e.target.value)}
                 spellCheck={false}
                 rows={12}
-                className="mt-3 w-full resize-y rounded-xl bg-[#171814] p-3.5 font-mono text-[12px] leading-5 text-[#e8e6df] caret-[#7ea0f2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1e4fd8]"
+                className="mt-3 w-full resize-y rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 font-mono text-[12px] leading-5 text-neutral-800 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900"
               />
-              <div className="mt-1.5 flex items-baseline justify-between gap-2">
-                <p className="font-mono text-[11px] tabular-nums text-[#8a8d84]">
+              <div className="mt-2 flex items-baseline justify-between gap-2">
+                <p className="font-mono text-[11px] tabular-nums text-neutral-400">
                   {html.length.toLocaleString()} / {MAX_INPUT_CHARS.toLocaleString()}
                 </p>
-                <p className="text-right text-[11px] text-[#8a8d84]">{planInfo}</p>
+                <p className="text-right text-[11px] text-neutral-400">{planInfo}</p>
               </div>
               <button
                 type="button"
                 onClick={onAttack}
                 disabled={running || !html.trim()}
-                className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1e4fd8] px-4 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-[#1a45bc] active:translate-y-px disabled:cursor-not-allowed disabled:bg-black/20 ${focusRing}`}
+                className={`mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full bg-neutral-900 px-5 py-3 text-[14px] font-medium text-white transition-colors hover:bg-neutral-700 active:translate-y-px disabled:cursor-not-allowed disabled:bg-neutral-200 disabled:text-neutral-400 ${focusRing}`}
               >
                 {running ? (
                   <>
@@ -379,7 +339,7 @@ export default function Home() {
                 )}
               </button>
               {activeSample && !sampleUnchanged && (
-                <p className={`${helper} mt-2.5`}>
+                <p className={`${helper} mt-3`}>
                   You edited the sample — Attack will ask the AI to plan attacks for
                   your version. Re-select the sample to run its saved plan instantly.
                 </p>
@@ -387,7 +347,7 @@ export default function Home() {
               {errorMsg && (
                 <p
                   role="alert"
-                  className="mt-3 rounded-lg border border-[#b54708]/40 bg-[#fffaeb] px-3 py-2.5 text-[12px] leading-5 text-[#7a3c06]"
+                  className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-5 text-amber-900"
                 >
                   {errorMsg}
                 </p>
@@ -395,27 +355,15 @@ export default function Home() {
             </div>
           </section>
 
-          {/* Middle: live preview in a browser-window frame */}
-          <section aria-labelledby="preview-heading" className="animate-rise min-w-0 [animation-delay:120ms]">
-            <div className="overflow-hidden rounded-2xl border border-black/10 bg-white shadow-[0_1px_2px_rgba(25,26,23,0.05)]">
-              <div className="flex h-11 items-center gap-2 border-b border-black/10 bg-[#f7f6f1] px-4">
-                <span aria-hidden="true" className="flex gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#c9c6bb]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#c9c6bb]" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#c9c6bb]" />
-                </span>
-                <h2
-                  id="preview-heading"
-                  className="mx-auto flex items-center gap-2 truncate rounded-md bg-white px-3 py-1 font-mono text-[11px] text-[#5c5f58] ring-1 ring-black/10"
-                >
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#067647]"
-                  />
-                  sandbox · stubbed network
+          {/* Middle: live preview */}
+          <section aria-labelledby="preview-heading" className="min-w-0">
+            <div className={panel + " p-5"}>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 id="preview-heading" className={panelTitle}>
+                  Live preview
                 </h2>
-                <span className="hidden font-mono text-[11px] tabular-nums text-[#8a8d84] sm:inline">
-                  480 × 640
+                <span className="font-mono text-[11px] text-neutral-400">
+                  sandboxed · network stubbed
                 </span>
               </div>
               {previewDoc ? (
@@ -424,22 +372,18 @@ export default function Home() {
                   title="Live preview of the pasted UI"
                   sandbox="allow-scripts allow-forms"
                   srcDoc={previewDoc}
-                  className="block h-[520px] w-full bg-white"
+                  className="mt-4 block h-[520px] w-full rounded-xl border border-neutral-200 bg-white"
                 />
               ) : (
-                <p className="p-5 text-[14px] text-[#5c5f58]">
+                <p className="mt-4 text-[14px] text-neutral-500">
                   Paste some HTML to see a preview.
                 </p>
               )}
             </div>
-            <p className="mt-2.5 px-1 text-[12px] text-[#8a8d84]">
-              Runs in a sandboxed iframe with stubbed network. Nothing can reach
-              this page.
-            </p>
           </section>
 
           {/* Right: results + patch */}
-          <section aria-labelledby="results-heading" className="animate-rise space-y-5 [animation-delay:180ms]">
+          <section aria-labelledby="results-heading" className="space-y-5">
             <div className={panel}>
               <h2 id="results-heading" className={panelTitle}>
                 Measured results
@@ -447,35 +391,33 @@ export default function Home() {
               <div aria-live="polite" className="mt-4 space-y-3">
                 {results.length === 0 &&
                   (running ? (
-                    <p className="flex items-center gap-2.5 rounded-xl border border-dashed border-black/20 p-4 text-[13px] text-[#5c5f58]">
+                    <p className="flex items-center gap-2.5 text-[13px] text-neutral-500">
                       <span
                         aria-hidden="true"
-                        className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-black/15 border-t-[#1e4fd8]"
+                        className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-neutral-200 border-t-neutral-900"
                       />
                       Running attacks in the sandbox…
                     </p>
                   ) : (
-                    <p className="rounded-xl border border-dashed border-black/20 p-4 font-mono text-[12px] leading-5 text-[#8a8d84]">
-                      awaiting measurement — pick a sample, then Attack
+                    <p className="text-[13px] leading-5 text-neutral-400">
+                      Pick a sample, then click Attack. Measured evidence will
+                      appear here.
                     </p>
                   ))}
                 {results.map((r, i) => (
-                  <article
-                    key={i}
-                    className="rounded-xl border border-black/10 bg-[#fdfdfc] p-4"
-                  >
+                  <article key={i} className="rounded-xl border border-neutral-200 p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-mono text-[13px] font-semibold">{r.type}</h3>
-                      <Stamp text={r.status} style={STATUS_STYLES[r.status]} />
+                      <h3 className="font-mono text-[13px] font-medium">{r.type}</h3>
+                      <StatusLabel text={r.status} dotClass={STATUS_DOT[r.status]} />
                     </div>
-                    <p className="mt-1.5 font-mono text-[11px] text-[#8a8d84]">
+                    <p className="mt-1 font-mono text-[11px] text-neutral-400">
                       target {r.selector}
                     </p>
                     {r.reason && (
-                      <p className="mt-1.5 text-[13px] leading-5">{r.reason}</p>
+                      <p className="mt-1.5 text-[13px] leading-5 text-neutral-700">{r.reason}</p>
                     )}
                     {r.type === "invalid_input" && (
-                      <p className="mt-1.5 text-[12px] leading-5 text-[#5c5f58]">
+                      <p className="mt-1.5 text-[12px] leading-5 text-neutral-500">
                         Whether this value should be rejected is the AI&apos;s
                         judgement (reason above) — only submission is measured here.
                       </p>
@@ -492,19 +434,19 @@ export default function Home() {
                 type="button"
                 onClick={onFix}
                 disabled={patching || running || reproduced.length === 0}
-                className={`mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#191a17] px-4 py-3 text-[14px] font-semibold text-[#f4f3ef] transition-colors hover:bg-[#2a2b27] active:translate-y-px disabled:cursor-not-allowed disabled:bg-black/15 disabled:text-black/40 ${focusRing}`}
+                className={`mt-3.5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-neutral-900 px-5 py-3 text-[14px] font-medium text-neutral-900 transition-colors hover:bg-neutral-900 hover:text-white active:translate-y-px disabled:cursor-not-allowed disabled:border-neutral-200 disabled:text-neutral-300 disabled:hover:bg-transparent ${focusRing}`}
               >
                 {patching ? "Patching & retesting…" : "Fix it"}
                 {!patching && <ArrowRight size={16} strokeWidth={1.5} aria-hidden="true" />}
               </button>
               {reproduced.length === 0 && !patching && (
-                <p className={`${helper} mt-2.5`}>
-                  Needs at least one REPRODUCED result. The AI receives your code
+                <p className={`${helper} mt-3`}>
+                  Needs at least one reproduced result. The AI receives your code
                   plus the measured evidence — nothing else.
                 </p>
               )}
               {patchedHtml && (
-                <p className={`${helper} mt-2.5`}>
+                <p className={`${helper} mt-3`}>
                   AI-generated fix · model {patchModel}. Generated patches can be
                   wrong — that is why the same attacks are re-run below.
                 </p>
@@ -512,7 +454,7 @@ export default function Home() {
               {patchError && (
                 <p
                   role="alert"
-                  className="mt-3 rounded-lg border border-[#b54708]/40 bg-[#fffaeb] px-3 py-2.5 text-[12px] leading-5 text-[#7a3c06]"
+                  className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[12px] leading-5 text-amber-900"
                 >
                   {patchError}
                 </p>
@@ -527,26 +469,23 @@ export default function Home() {
                         ? "STILL BROKEN"
                         : r.status;
                   return (
-                    <article
-                      key={i}
-                      className="rounded-xl border border-black/10 bg-[#fdfdfc] p-4"
-                    >
+                    <article key={i} className="rounded-xl border border-neutral-200 p-4">
                       <div className="flex items-start justify-between gap-3">
-                        <h3 className="font-mono text-[13px] font-semibold">
+                        <h3 className="font-mono text-[13px] font-medium">
                           retest · {r.type}
                         </h3>
-                        <Stamp
+                        <StatusLabel
                           text={verdict}
-                          style={
+                          dotClass={
                             verdict === "FIXED"
-                              ? STATUS_STYLES["NOT REPRODUCED"]
+                              ? STATUS_DOT["NOT REPRODUCED"]
                               : verdict === "STILL BROKEN"
-                                ? STATUS_STYLES["REPRODUCED"]
-                                : STATUS_STYLES[r.status]
+                                ? STATUS_DOT["REPRODUCED"]
+                                : STATUS_DOT[r.status]
                           }
                         />
                       </div>
-                      <p className="mt-1.5 text-[12px] text-[#8a8d84]">
+                      <p className="mt-1 text-[12px] text-neutral-400">
                         Measured on patched code: {r.status}
                       </p>
                       <Evidence lines={r.evidenceLines} />
@@ -554,22 +493,20 @@ export default function Home() {
                   );
                 })}
                 {happyPath?.kind === "skipped" && (
-                  <p className="rounded-xl border border-black/10 p-4 text-[13px] leading-5 text-[#5c5f58]">
+                  <p className="rounded-xl border border-neutral-200 p-4 text-[13px] leading-5 text-neutral-500">
                     Happy-path check skipped: this page and plan have nothing to
                     submit.
                   </p>
                 )}
                 {happyPath?.kind === "ran" && (
-                  <article className="rounded-xl border border-black/10 bg-[#fdfdfc] p-4">
-                    <h3 className="text-[13px] font-medium">
-                      Happy-path check (patched code)
-                    </h3>
+                  <article className="rounded-xl border border-neutral-200 p-4">
+                    <h3 className="text-[13px] font-medium">Happy-path check (patched code)</h3>
                     {(happyPath.result.evidence as { count?: number }).count === 1 ? (
-                      <p className="mt-1.5 text-[13px] font-medium text-[#067647]">
+                      <p className="mt-1.5 text-[13px] font-medium text-green-700">
                         OK — valid values still produce exactly 1 submission
                       </p>
                     ) : (
-                      <p className="mt-1.5 text-[13px] font-semibold text-[#b42318]">
+                      <p className="mt-1.5 text-[13px] font-semibold text-red-600">
                         Fix broke normal use — valid values produced{" "}
                         {String(
                           (happyPath.result.evidence as { count?: unknown }).count ?? "?"
@@ -587,50 +524,50 @@ export default function Home() {
 
         {/* Broken vs patched + diff */}
         {patchedHtml && (
-          <section aria-labelledby="patch-heading" className="pb-8">
+          <section aria-labelledby="patch-heading" className="pb-10">
             <div className={panel}>
               <h2 id="patch-heading" className={panelTitle}>
                 Broken vs patched
               </h2>
               <div className="mt-4 grid gap-5 md:grid-cols-2">
                 <div>
-                  <h3 className="flex items-center gap-2 text-[12px] font-medium text-[#5c5f58]">
-                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#b42318]" />
+                  <h3 className="flex items-center gap-2 text-[12px] font-medium text-neutral-500">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-red-500" />
                     Broken (original)
                   </h3>
                   <iframe
                     title="Broken original UI"
                     sandbox="allow-scripts allow-forms"
                     srcDoc={previewDoc}
-                    className="mt-2 h-[360px] w-full rounded-xl border border-black/10 bg-white"
+                    className="mt-2 h-[360px] w-full rounded-xl border border-neutral-200 bg-white"
                   />
                 </div>
                 <div>
-                  <h3 className="flex items-center gap-2 text-[12px] font-medium text-[#5c5f58]">
-                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#067647]" />
+                  <h3 className="flex items-center gap-2 text-[12px] font-medium text-neutral-500">
+                    <span aria-hidden="true" className="h-2 w-2 rounded-full bg-green-500" />
                     Patched (AI-generated, model {patchModel})
                   </h3>
                   <iframe
                     title="Patched UI"
                     sandbox="allow-scripts allow-forms"
                     srcDoc={patchedDoc}
-                    className="mt-2 h-[360px] w-full rounded-xl border border-black/10 bg-white"
+                    className="mt-2 h-[360px] w-full rounded-xl border border-neutral-200 bg-white"
                   />
                 </div>
               </div>
-              <h3 className="mt-5 text-[12px] font-medium text-[#5c5f58]">
+              <h3 className="mt-5 text-[12px] font-medium text-neutral-500">
                 Code diff (− removed, + added)
               </h3>
-              <pre className="mt-2 max-h-96 overflow-auto rounded-xl bg-[#171814] p-4 font-mono text-[12px] leading-6 text-[#e8e6df]">
+              <pre className="mt-2 max-h-96 overflow-auto rounded-xl border border-neutral-200 bg-neutral-50 p-4 font-mono text-[12px] leading-6 text-neutral-600">
                 {diff.map((l, i) => (
                   <div
                     key={i}
                     className={
                       l.kind === "add"
-                        ? "text-[#7ee2a8]"
+                        ? "text-green-700"
                         : l.kind === "del"
-                          ? "text-[#fda29b]"
-                          : "text-[#9c9e94]"
+                          ? "text-red-600"
+                          : "text-neutral-500"
                     }
                   >
                     {(l.kind === "add" ? "+ " : l.kind === "del" ? "- " : "  ") + l.text || " "}
@@ -641,13 +578,13 @@ export default function Home() {
           </section>
         )}
 
-        <footer className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-black/10 py-5 font-mono text-[11px] text-[#8a8d84]">
+        <footer className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral-200 py-6 text-[12px] text-neutral-400">
           <span>AI plans attacks, the sandbox measures them</span>
           <span aria-hidden="true">·</span>
           <span>Statuses are text, not colour alone</span>
           <span aria-hidden="true">·</span>
-          <Link href="/eval" className="underline underline-offset-2 hover:text-[#191a17]">
-            /eval fixtures
+          <Link href="/eval" className={`rounded hover:text-neutral-900 ${focusRing}`}>
+            Evaluation fixtures
           </Link>
         </footer>
       </div>
