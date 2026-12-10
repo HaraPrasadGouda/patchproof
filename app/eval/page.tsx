@@ -140,7 +140,7 @@ export default function EvalPage() {
   return (
     <div className="min-h-screen bg-white text-neutral-900 antialiased">
       <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto w-full max-w-[1240px] px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6 lg:px-8">
           <Link
             href="/"
             className={`inline-flex items-center gap-1.5 rounded-md text-[13px] text-neutral-500 transition-colors hover:text-neutral-900 ${focusRing}`}
@@ -161,7 +161,7 @@ export default function EvalPage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1240px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1400px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
         <section className={panel}>
           <div className="flex flex-wrap items-center gap-3">
             <button
