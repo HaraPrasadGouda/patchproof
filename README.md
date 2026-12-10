@@ -72,7 +72,11 @@ Call 2: POST /api/pay body: {"email":"asha@example.com","amount":"499"}
 Google Gemini via `@google/genai`, called only from server routes
 (`/api/plan`, `/api/patch`, `/api/oneshot`). Model from `GEMINI_MODEL`
 (default `gemini-3.8-flash`), falling back to `gemini-3.5-flash-lite` on quota
-or availability errors. During development the lite model was used. The UI
+or availability errors. During development the lite model was used, and
+production is configured with `GEMINI_MODEL=gemini-3.5-flash-lite` because
+primary-model patch generation exceeded the serverless time limit in
+testing while Flash-Lite completed reliably (observed as a network error
+on the first production patch attempt, fixed by the env change). The UI
 shows which model produced each plan/fix. AI also wrote the one-shot baseline
 suspicions in `/eval` — those are explicitly *unmeasured*.
 

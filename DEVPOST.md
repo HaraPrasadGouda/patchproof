@@ -43,8 +43,10 @@ measured result in seconds.
 
 Google Gemini via `@google/genai`, server-side only. Model from
 `GEMINI_MODEL` (default `gemini-3.8-flash`; `gemini-3.5-flash-lite` fallback
-on quota/availability errors, and the dev model). The UI shows which model
-produced each plan and each fix. AI roles are deliberately narrow: *propose*
+on quota/availability errors). Production runs Flash-Lite via env config
+because primary-model patch generation timed out serverlessly in testing
+while Lite completed reliably. The UI shows which model produced each plan
+and each fix. AI roles are deliberately narrow: *propose*
 attacks and *propose* patches. All verdicts come from browser measurement.
 
 Representative input/output (Checkout sample, real measured run):
