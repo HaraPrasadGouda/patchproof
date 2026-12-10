@@ -191,10 +191,3 @@ npm run dev                  # http://localhost:3000  ·  /eval for fixtures
 npm run build
 npm run lint
 ```
-
-## Team
-
-Solo build by **Hara Prasad Gouda** — product/specification, sample and eval
-fixture design, testing and verification decisions, deployment and submission;
-code written with an AI coding agent under his direction. See `DEVPOST.md`
-for the submission text, including “My contribution”.
