@@ -2,7 +2,8 @@
 
 import { useMemo, useRef, useState } from "react";
 import { buildSandboxedDoc } from "@/lib/harness";
-import { runPlan } from "@/lib/runner";
+import { diffLines } from "@/lib/diff";
+import { runAttack, runPlan } from "@/lib/runner";
 import { MAX_INPUT_CHARS, SAMPLES } from "@/lib/samples";
 import type { AttackPlan, AttackResult } from "@/lib/types";
 
@@ -21,6 +22,17 @@ export default function Home() {
     "Hand-written attack plan · no AI (cached AI plan not generated yet)"
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lastPlan, setLastPlan] = useState<AttackPlan[]>([]);
+  const [patchedHtml, setPatchedHtml] = useState<string | null>(null);
+  const [patchModel, setPatchModel] = useState<string | null>(null);
+  const [patching, setPatching] = useState(false);
+  const [patchError, setPatchError] = useState<string | null>(null);
+  const [retestResults, setRetestResults] = useState<AttackResult[]>([]);
+  const [happyPath, setHappyPath] = useState<
+    | { kind: "skipped" }
+    | { kind: "ran"; result: AttackResult }
+    | null
+  >(null);
   const sandboxHostRef = useRef<HTMLDivElement>(null);
 
   const activeSample = SAMPLES.find((s) => s.id === activeSampleId) ?? null;
@@ -53,6 +65,11 @@ export default function Home() {
     setRunning(true);
     setResults([]);
     setErrorMsg(null);
+    setPatchedHtml(null);
+    setPatchModel(null);
+    setRetestResults([]);
+    setHappyPath(null);
+    setPatchError(null);
     try {
       let plan = activeSample?.cachedPlan;
       let label = "";
@@ -89,6 +106,7 @@ export default function Home() {
         }
       }
       setPlanInfo(label);
+      setLastPlan(plan);
       await runPlan(html, plan, sandboxHostRef.current, (r) => {
         setResults((prev) => [...prev, r]);
       });
@@ -98,6 +116,74 @@ export default function Home() {
       setRunning(false);
     }
   }
+
+  const reproduced = results.filter((r) => r.status === "REPRODUCED");
+
+  async function onFix() {
+    if (!sandboxHostRef.current || patching || running) return;
+    setPatching(true);
+    setPatchError(null);
+    setRetestResults([]);
+    setHappyPath(null);
+    setPatchedHtml(null);
+    try {
+      const res = await fetch("/api/patch", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ html, results }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        patchedHtml?: string;
+        modelUsed?: string;
+        error?: string;
+      };
+      if (!res.ok || !data.patchedHtml) {
+        setPatchError(data.error || "The AI patch failed. Try again.");
+        return;
+      }
+      const patched = data.patchedHtml;
+      setPatchedHtml(patched);
+      setPatchModel(data.modelUsed ?? "unknown");
+
+      // Retest: identical attack plan on the patched version.
+      const retest: AttackResult[] = [];
+      await runPlan(patched, lastPlan, sandboxHostRef.current, (r) => {
+        retest.push(r);
+        setRetestResults([...retest]);
+      });
+
+      // Happy-path check: valid values must still submit exactly once.
+      const submitAttack = lastPlan.find(
+        (a) => a.submit_selector && (a.valid_values?.length ?? 0) > 0
+      );
+      if (!submitAttack) {
+        setHappyPath({ kind: "skipped" });
+      } else {
+        const happy = await runAttack(
+          patched,
+          {
+            ...submitAttack,
+            type: "happy_path",
+          } as unknown as AttackPlan,
+          sandboxHostRef.current
+        );
+        setHappyPath({ kind: "ran", result: happy });
+      }
+    } catch {
+      setPatchError("Network error while patching. Try again.");
+    } finally {
+      setPatching(false);
+    }
+  }
+
+  const patchedDoc = useMemo(
+    () => (patchedHtml ? buildSandboxedDoc(patchedHtml, "patched-preview") : ""),
+    [patchedHtml]
+  );
+  const diff = useMemo(
+    () => (patchedHtml ? diffLines(html, patchedHtml) : []),
+    [html, patchedHtml]
+  );
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
@@ -254,8 +340,157 @@ export default function Home() {
               ))}
             </div>
           </div>
+
+          {/* Patch + retest */}
+          <div className="mt-4 rounded-xl border border-zinc-200 bg-white p-4">
+            <h2 className="text-sm font-semibold">Patch &amp; retest</h2>
+            <button
+              type="button"
+              onClick={onFix}
+              disabled={patching || running || reproduced.length === 0}
+              className="mt-2 w-full rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+            >
+              {patching ? "Patching & retesting…" : "Fix it"}
+            </button>
+            {reproduced.length === 0 && !patching && (
+              <p className="mt-2 text-xs text-zinc-600">
+                “Fix it” needs at least one REPRODUCED result. The AI receives your code
+                plus the measured evidence — nothing else.
+              </p>
+            )}
+            {patchedHtml && (
+              <p className="mt-2 text-xs text-zinc-600">
+                AI-generated fix · model {patchModel}. Generated patches can be wrong —
+                that is why the same attacks are re-run below.
+              </p>
+            )}
+            {patchError && (
+              <p role="alert" className="mt-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                {patchError}
+              </p>
+            )}
+            <div aria-live="polite" className="mt-3 space-y-3">
+              {retestResults.map((r, i) => {
+                const orig = results[i];
+                const verdict =
+                  orig?.status === "REPRODUCED" && r.status === "NOT REPRODUCED"
+                    ? "FIXED"
+                    : orig?.status === "REPRODUCED" && r.status === "REPRODUCED"
+                      ? "STILL BROKEN"
+                      : r.status;
+                return (
+                  <article key={i} className="rounded-lg border border-zinc-300 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold">Retest: {r.type}</h3>
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-bold ${
+                          verdict === "FIXED"
+                            ? STATUS_STYLES["NOT REPRODUCED"]
+                            : verdict === "STILL BROKEN"
+                              ? STATUS_STYLES["REPRODUCED"]
+                              : STATUS_STYLES[r.status]
+                        }`}
+                      >
+                        {verdict}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs text-zinc-600">
+                      Measured on patched code: {r.status}
+                    </p>
+                    <ul className="mt-2 space-y-1 font-mono text-xs text-zinc-800">
+                      {r.evidenceLines.map((line, j) => (
+                        <li key={j} className="break-words">
+                          {line}
+                        </li>
+                      ))}
+                    </ul>
+                  </article>
+                );
+              })}
+              {happyPath?.kind === "skipped" && (
+                <p className="rounded-lg border border-zinc-300 p-3 text-sm">
+                  Happy-path check skipped: this page/plan has nothing to submit.
+                </p>
+              )}
+              {happyPath?.kind === "ran" && (
+                <article className="rounded-lg border border-zinc-300 p-3">
+                  <h3 className="text-sm font-semibold">Happy-path check (patched code)</h3>
+                  {(happyPath.result.evidence as { count?: number }).count === 1 ? (
+                    <p className="mt-1 text-sm text-green-800">
+                      OK — valid values still produce exactly 1 submission.
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-sm font-semibold text-red-800">
+                      Fix broke normal use — valid values produced{" "}
+                      {String(
+                        (happyPath.result.evidence as { count?: unknown }).count ?? "?"
+                      )}{" "}
+                      submission(s), expected exactly 1.
+                    </p>
+                  )}
+                  <ul className="mt-2 space-y-1 font-mono text-xs text-zinc-800">
+                    {happyPath.result.evidenceLines.map((line, j) => (
+                      <li key={j} className="break-words">
+                        {line}
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              )}
+            </div>
+          </div>
         </section>
       </main>
+
+      {/* Broken vs patched + diff */}
+      {patchedHtml && (
+        <section aria-labelledby="patch-heading" className="px-4 pb-6 sm:px-6">
+          <div className="rounded-xl border border-zinc-200 bg-white p-4">
+            <h2 id="patch-heading" className="text-sm font-semibold">
+              Broken vs patched
+            </h2>
+            <div className="mt-3 grid gap-4 md:grid-cols-2">
+              <div>
+                <h3 className="text-xs font-semibold text-zinc-700">Broken (original)</h3>
+                <iframe
+                  title="Broken original UI"
+                  sandbox="allow-scripts allow-forms"
+                  srcDoc={previewDoc}
+                  className="mt-1 h-[360px] w-full rounded-lg border border-zinc-200 bg-white"
+                />
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold text-zinc-700">
+                  Patched (AI-generated, model {patchModel})
+                </h3>
+                <iframe
+                  title="Patched UI"
+                  sandbox="allow-scripts allow-forms"
+                  srcDoc={patchedDoc}
+                  className="mt-1 h-[360px] w-full rounded-lg border border-zinc-200 bg-white"
+                />
+              </div>
+            </div>
+            <h3 className="mt-4 text-xs font-semibold text-zinc-700">Code diff (− removed, + added)</h3>
+            <pre className="mt-1 max-h-96 overflow-auto rounded-lg bg-zinc-950 p-3 font-mono text-xs text-zinc-100">
+              {diff.map((l, i) => (
+                <div
+                  key={i}
+                  className={
+                    l.kind === "add"
+                      ? "text-green-300"
+                      : l.kind === "del"
+                        ? "text-red-300"
+                        : "text-zinc-400"
+                  }
+                >
+                  {(l.kind === "add" ? "+ " : l.kind === "del" ? "- " : "  ") + l.text || " "}
+                </div>
+              ))}
+            </pre>
+          </div>
+        </section>
+      )}
 
       <footer className="px-4 pb-6 text-xs text-zinc-500 sm:px-6">
         AI plans attacks, the sandbox measures them — nothing is called a bug without
